@@ -79,6 +79,11 @@ def run_agent(task: str) -> str:
             else:
                 try:
                     result = tool_function(**arguments)
+                    print("\n -------- Tool result:---------")
+                    print(str(result)[:1500])  # Print first 1500 characters of the result
+                    print("---------------------")
+                
+                    
                 except Exception as error:
                     result = f"ERROR: {error}"
 
