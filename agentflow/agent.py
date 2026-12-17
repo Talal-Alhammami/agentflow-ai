@@ -1,4 +1,5 @@
 import json
+from agentflow.config import MAX_STEPS
 
 from agentflow.tools.registry import (
     TOOL_SCHEMAS,
@@ -19,7 +20,7 @@ def run_agent(client, model: str, question: str):
         }
     ]
 
-    max_rounds = 5
+    max_rounds = MAX_STEPS
 
     for _ in range(max_rounds):
         # Get the agent's response for the current round
@@ -31,9 +32,14 @@ def run_agent(client, model: str, question: str):
             tool_choice="auto"
         )
         # Extract the message from the agent's response
+
         message = response.choices[0].message
+
         # add the agent's message to the conversation history
-        messages.append(message.model_dump(exclude_none=True))  # model_dump make dictionary of the message content
+        # model_dump make dictionary of the message content
+        # exclude_none=True ensures that fields with None values are not included in the dictionary
+
+        messages.append(message.model_dump(exclude_none=True))  
         # Check if the agent has made any tool calls
         if not message.tool_calls:
             return message.content or "No answer returned."
@@ -41,6 +47,8 @@ def run_agent(client, model: str, question: str):
         for tool_call in message.tool_calls:
             # Get the name of the tool being called
             name = tool_call.function.name
+            print(f"[TOOL] {name}")
+            print(f"[TOOL] Arguments: {tool_call.function.arguments}")
 
             # Parse the tool arguments and execute the tool
             try:
@@ -56,7 +64,7 @@ def run_agent(client, model: str, question: str):
 
             except (ValueError, TypeError) as error:
                 result = f"Invalid tool arguments: {error}"
-            # Append the tool execution result to the conversation history
+            # Append the tool execution result and send back to LLM for the next round of reasoning
             messages.append({
                 "role": "tool",
                 "tool_call_id": tool_call.id,
