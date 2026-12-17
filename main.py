@@ -1,9 +1,10 @@
 from agentflow.agent import run_agent
+from agentflow.config import MODEL as model, CLIENT as client
 
 
 def main():
 
-    print("\nAgentFlow AI - Stage 1")
+    print("\nAgentFlow AI - Stage 2: Multi-Tool Agent")
     print("Type 'exit' to quit.\n")
 
     while True:
@@ -17,7 +18,12 @@ def main():
             continue
 
         try:
-            answer = run_agent(task)
+            answer = run_agent(
+                client=client,
+                model=model,
+                question=task
+            )
+
             print(f"\nAgentFlow:\n{answer}\n")
 
         except Exception as error:
