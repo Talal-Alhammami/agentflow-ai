@@ -1,0 +1,13 @@
+AgentFlow AI is a multi-tool AI agent.
+
+test file_reader:
+
+ python -c "from agentflow.tools.file_reader import read_file; print(read_file('notes.txt'))"
+ python -c "from agentflow.tools.file_reader import read_file; print(read_file('../.env'))"
+------
+test analyze_csv:
+
+ python -c "from agentflow.tools.csv_analyzer import analyze_csv; print(analyze_csv('sales.csv', 'sales'))"
+ python -c "from agentflow.tools.csv_analyzer import analyze_csv; print(analyze_csv('sales.csv', 'price'))"
+------
+

@@ -1,97 +1,66 @@
-from datetime import date
-from ollama import Client
+import json
 
-from agentflow.config import (
-    OLLAMA_HOST,
-    MODEL,
-    MAX_STEPS
-)
-
-from agentflow.tools import (
-    TOOLS,
-    TOOL_SCHEMAS
+from agentflow.tools.registry import (
+    TOOL_SCHEMAS,
+    execute_tool,
 )
 
 
-client = Client(host=OLLAMA_HOST)
-
-
-SYSTEM_PROMPT = f"""
-You are AgentFlow, an AI research assistant.
-
-Today's date is {date.today()}.
-
-Instructions:
-- Understand the user's request.
-- Use web_search when current information is needed.
-- Do not search for simple questions.
-- Base factual claims on search results when available.
-- Include source URLs when using web search.
-- Never invent search results.
-- Keep answers clear and concise.
-"""
-
-
-def run_agent(task: str) -> str:
+def run_agent(client, model: str, question: str):
 
     messages = [
         {
             "role": "system",
-            "content": SYSTEM_PROMPT
+            "content": "You are a helpful AI assistant. Use tools when needed."
         },
         {
             "role": "user",
-            "content": task
+            "content": question
         }
     ]
 
-    for step in range(MAX_STEPS):
+    max_rounds = 5
 
-        response = client.chat(
-            model=MODEL,
+    for _ in range(max_rounds):
+        # Get the agent's response for the current round
+    
+        response = client.chat.completions.create(
+            model=model,
             messages=messages,
             tools=TOOL_SCHEMAS,
-            options={"temperature": 0}
+            tool_choice="auto"
         )
-
-        message = response.message
-
-        messages.append(message)
-
-        # No tool calls: final answer
+        # Extract the message from the agent's response
+        message = response.choices[0].message
+        # add the agent's message to the conversation history
+        messages.append(message.model_dump(exclude_none=True))  # model_dump make dictionary of the message content
+        # Check if the agent has made any tool calls
         if not message.tool_calls:
-            return message.content or "No answer generated."
-
-        # Execute requested tools
+            return message.content or "No answer returned."
+        # Process each tool call made by the agent
         for tool_call in message.tool_calls:
+            # Get the name of the tool being called
+            name = tool_call.function.name
 
-            tool_name = tool_call.function.name
-            arguments = tool_call.function.arguments
+            # Parse the tool arguments and execute the tool
+            try:
+                arguments = json.loads(
+                    tool_call.function.arguments
+                )
 
-            print(f"\n[Step {step + 1}] Tool: {tool_name}")
-            print(f"Arguments: {arguments}")
-
-            tool_function = TOOLS.get(tool_name)
-
-            if tool_function is None:
-                result = f"ERROR: Unknown tool '{tool_name}'"
-
-            else:
-                try:
-                    result = tool_function(**arguments)
-                    print("\n -------- Tool result:---------")
-                    print(str(result)[:1500])  # Print first 1500 characters of the result
-                    print("---------------------")
+                if not isinstance(arguments, dict):
+                    raise ValueError("Arguments must be an object")
                 
-                    
-                except Exception as error:
-                    result = f"ERROR: {error}"
+                # save the parsed arguments for the tool call in result       
+                result = execute_tool(name, arguments)
 
-            # Return tool result to the LLM
+            except (ValueError, TypeError) as error:
+                result = f"Invalid tool arguments: {error}"
+            # Append the tool execution result to the conversation history
             messages.append({
                 "role": "tool",
-                "tool_name": tool_name,
+                "tool_call_id": tool_call.id,
                 "content": str(result)
             })
 
-    return "Agent stopped: maximum steps reached."
+    return "Agent stopped: maximum tool rounds reached."

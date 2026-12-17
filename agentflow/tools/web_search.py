@@ -28,25 +28,3 @@ def web_search(query: str) -> str:
 
     except Exception as error:
         return f"ERROR: Web search failed: {error}"
-
-
-WEB_SEARCH_SCHEMA = {
-    "type": "function",
-    "function": {
-        "name": "web_search",
-        "description": (
-            "Search the internet for current information, "
-            "recent events, latest versions, or unknown facts."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {
-                    "type": "string",
-                    "description": "The search query"
-                }
-            },
-            "required": ["query"]
-        }
-    }
-}
